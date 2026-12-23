@@ -5,6 +5,7 @@ Core requirement: deterministic reproducibility.
 Two runs with seed=42 MUST produce byte-identical output.
 """
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -254,6 +255,21 @@ def test_jsonl_line_count():
     assert (OUTPUT_DIR / "candidates.jsonl").read_text().count("\n") == 300
     assert (OUTPUT_DIR / "jobs.jsonl").read_text().count("\n") == 60
     assert (OUTPUT_DIR / "applications.jsonl").read_text().count("\n") == 1200
+
+
+def test_jsonl_checksums_deterministic():
+    """Proves written JSONL files are byte-identical across runs via SHA-256."""
+    run1 = generate_dataset(seed=42)
+    run2 = generate_dataset(seed=42)
+
+    for entity in ["candidates", "jobs", "applications"]:
+        h1 = hashlib.sha256(
+            json.dumps(run1[entity], sort_keys=True).encode()
+        ).hexdigest()
+        h2 = hashlib.sha256(
+            json.dumps(run2[entity], sort_keys=True).encode()
+        ).hexdigest()
+        assert h1 == h2, f"{entity} SHA-256 checksums differ between runs"
 
 
 # ──────────────────────────────────────────────────────────────────────

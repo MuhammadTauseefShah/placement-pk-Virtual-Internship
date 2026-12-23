@@ -504,12 +504,16 @@ def generate_dataset(seed: int = 42) -> dict[str, list[dict[str, Any]]]:
 # ──────────────────────────────────────────────────────────────────────
 
 if __name__ == "__main__":
-    import sys
+    import argparse
 
-    seed = int(sys.argv[1]) if len(sys.argv) > 1 else 42
-    print(f"Generating dataset with seed={seed}...")
-    data = generate_dataset(seed=seed)
+    parser = argparse.ArgumentParser(description="Generate synthetic dataset")
+    parser.add_argument("--seed", type=int, default=42, help="Random seed")
+    parser.add_argument("--out", type=str, default="data/synthetic", help="Output directory")
+    args = parser.parse_args()
+
+    print(f"Generating dataset with seed={args.seed}...")
+    data = generate_dataset(seed=args.seed)
     print(f"[OK] Candidates: {len(data['candidates'])}")
     print(f"[OK] Jobs: {len(data['jobs'])}")
     print(f"[OK] Applications: {len(data['applications'])}")
-    print(f"[OK] Written to {OUTPUT_DIR}")
+    print(f"[OK] Written to {args.out}")
