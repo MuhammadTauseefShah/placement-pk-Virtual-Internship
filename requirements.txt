@@ -1,0 +1,18 @@
+# Core web framework (Week 3+)
+fastapi==0.115.0
+uvicorn==0.30.6
+
+# Data validation & settings (Week 1+)
+pydantic==2.13.4
+pydantic-settings==2.15.0
+
+# ML / data science (Week 1+)
+scikit-learn==1.7.2
+numpy==2.3.2
+
+# Testing (Week 1+)
+pytest==8.3.2
+pytest-cov==4.1.0
+
+# Utilities
+python-dotenv==1.0.1
