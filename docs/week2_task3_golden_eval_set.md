@@ -132,6 +132,8 @@ Rules:
 
 - **Total:** 120 candidate–job pairs (target range 100–150). All pairs are new synthetic compositions; none are copied from the Week 1 training data.
 - **Unit of evaluation:** one pair = one candidate resume × one job description, with the gold relevance label.
+- **Ranking groups:** the 120 pairs are arranged as **12 shared job descriptions × 10 candidates each** (3 jobs per role family, balanced 2×label 3, 3×label 2, 2×label 1, 3×label 0 per job). Metrics such as Precision@5 and NDCG@10 are computed by ranking the 10 candidates for each job, then averaging across the 12 jobs.
+- **Pair fields include the scoring inputs:** `resume_text`, `job_description`, `observed_skills`, `required_skills`, `preferred_skills`, `candidate_years_exp`, `job_min_years`, `job_max_years`, and `gold_label`.
 
 ### 4.2 Role families (4 families, balanced)
 
@@ -250,6 +252,7 @@ def verify_golden_set(jsonl_path: str, sha_path: str) -> None:
 ## 7. Acceptance Checklist Before Freeze
 
 - [ ] 120 pairs total (within 100–150), synthetic and PII-free
+- [ ] 12 shared jobs × 10 candidates each, so Precision@5 / NDCG@10 are meaningful
 - [ ] Four role families with 30 pairs each
 - [ ] At least 20% hard negatives (30/120 = 25%)
 - [ ] At least 12 keyword-trap pairs marked

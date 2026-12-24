@@ -3,6 +3,10 @@
   "freeze_date": "2026-12-24",
   "freeze_utc": "2026-12-24T00:00:00Z",
   "total_pairs": 120,
+  "unique_jobs": 12,
+  "candidates_per_job": [
+    10
+  ],
   "label_counts": {
     "0": 36,
     "1": 24,
@@ -26,7 +30,7 @@
   },
   "hard_negatives": 30,
   "keyword_traps": 12,
-  "sha256": "7189865ae56052e5ae2ac3272cc6988b5490410d8b900e4ecc465d807a91d2fc",
+  "sha256": "d367b58684f63ca7bb6612882facbd2d4356ca61ec7a23c6f2a17501bc6c21f9",
   "labelers": [
     "reviewer_a",
     "reviewer_b"
