@@ -13,12 +13,9 @@ from __future__ import annotations
 
 import json
 import random
-from dataclasses import dataclass, asdict
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
-
-import numpy as np
 
 
 # ──────────────────────────────────────────────────────────────────────
@@ -32,7 +29,7 @@ SKILL_ALIASES: dict[str, list[str]] = {
     "react": ["React.js", "ReactJS", "react ", "REACT", "React"],
     "javascript": ["JavaScript", "javascript ", "JS", "js", "JS "],
     "typescript": ["TypeScript", "typescript ", "TS", "ts"],
-    "sql": ["SQL", "sql ", "PostgreSQL", "MySQL", "Postgres"],
+    "sql": ["SQL", "sql ", "MySQL", "T-SQL", "SQLite"],
     "postgresql": ["PostgreSQL", "postgres", "Postgres", "psql"],
     "docker": ["Docker", "docker ", "DOCKER", "container"],
     "kubernetes": ["Kubernetes", "k8s", "K8s", "kubernetes "],
@@ -70,12 +67,16 @@ SKILL_ALIASES: dict[str, list[str]] = {
     "terraform": ["Terraform", "terraform ", "IaC"],
     "microservices": ["Microservices", "microservices ", "microservice architecture"],
     "system design": ["System Design", "system design ", "architecture"],
-    "data structures": ["Data Structures", "data structures ", "algorithms"],
+    "data structures": ["Data Structures", "data structures ", "DSA"],
     "algorithms": ["Algorithms", "algorithms ", "algo"],
     "testing": ["Testing", "testing ", "Unit Testing", "pytest"],
     "agile": ["Agile", "agile ", "Scrum", "Kanban"],
     "jira": ["Jira", "jira ", "JIRA"],
     "confluence": ["Confluence", "confluence ", "docs"],
+    "tableau": ["Tableau", "tableau ", "TABLEAU"],
+    "monitoring": ["Monitoring", "monitoring ", "Prometheus", "Grafana"],
+    "selenium": ["Selenium", "selenium ", "Selenium WebDriver"],
+    "cypress": ["Cypress", "cypress ", "Cypress.io"],
 }
 
 # All canonical skills (keys of SKILL_ALIASES)
@@ -133,16 +134,13 @@ OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 # Helper Functions
 # ──────────────────────────────────────────────────────────────────────
 
-def _seed_everything(seed: int) -> tuple[np.random.Generator, random.Random]:
+def _seed_everything(seed: int) -> random.Random:
     """
-    Seed both NumPy and stdlib random for full determinism.
+    Seed stdlib random for full determinism.
 
-    Returns both RNG objects so we can use them directly without
-    relying on global state (cleaner, more testable).
+    Returns a seeded Random instance so we don't rely on global state.
     """
-    numpy_rng = np.random.Generator(np.random.PCG64(seed))
-    stdlib_rng = random.Random(seed)
-    return numpy_rng, stdlib_rng
+    return random.Random(seed)
 
 
 def _mutate_skill(skill: str, rng: random.Random) -> str:
@@ -263,21 +261,28 @@ def _generate_job_description(
 # Main Generation Function
 # ──────────────────────────────────────────────────────────────────────
 
-def generate_dataset(seed: int = 42) -> dict[str, list[dict[str, Any]]]:
+def generate_dataset(
+    seed: int = 42,
+    output_dir: Path | str | None = None,
+) -> dict[str, list[dict[str, Any]]]:
     """
     Generate the complete synthetic dataset.
 
     Args:
         seed: Random seed for full reproducibility (default: 42)
+        output_dir: Directory to write JSONL files (default: OUTPUT_DIR)
 
     Returns:
         Dict with keys: "candidates", "jobs", "applications"
         Each value is a list of dicts matching the schema.
 
-    Also writes JSONL files to data/synthetic/.
+    Also writes JSONL files to output_dir.
     """
-    # Seed both RNGs
-    np_rng, py_rng = _seed_everything(seed)
+    out_path = Path(output_dir) if output_dir is not None else OUTPUT_DIR
+    out_path.mkdir(parents=True, exist_ok=True)
+
+    # Seed RNG
+    py_rng = _seed_everything(seed)
 
     # ═══════════════════════════════════════════════════════════════════
     # 1. Generate 300 Candidates
@@ -292,12 +297,11 @@ def generate_dataset(seed: int = 42) -> dict[str, list[dict[str, Any]]]:
         # City (weighted)
         city = py_rng.choices(city_names, weights=city_weights, k=1)[0]
 
-        # Years of experience: ~20% fresh grads (0-0.5), rest distributed 0.5-15
+        # Years of experience: ~20% fresh grads (0-0.5), rest distributed 1.0-15
         if py_rng.random() < 0.20:
             years_exp = round(py_rng.uniform(0, 0.5), 1)
         else:
-            # Log-normal-ish distribution for realistic exp curve
-            years_exp = round(py_rng.uniform(0.5, 15), 1)
+            years_exp = round(py_rng.uniform(1.0, 15), 1)
 
         # Number of skills: fresh grads 3-8, experienced 5-15
         if years_exp < 1:
@@ -426,15 +430,10 @@ def generate_dataset(seed: int = 42) -> dict[str, list[dict[str, Any]]]:
         cand_id = candidate["candidate_id"]
         job_id = job["job_id"]
 
-        # Calculate skill overlap for shortlist probability
-        cand_skill_set = candidate_skills[cand_id]
-        req_skill_set = job_required[job_id]
-        pref_skill_set = job_preferred[job_id]
-
-        # Normalize messy skills for comparison
-        cand_normalized = {s.lower().strip() for s in cand_skill_set}
-        req_normalized = {s.lower().strip() for s in req_skill_set}
-        pref_normalized = {s.lower().strip() for s in pref_skill_set}
+        # Calculate skill overlap for shortlist probability (sets are already normalized)
+        cand_normalized = candidate_skills[cand_id]
+        req_normalized = job_required[job_id]
+        pref_normalized = job_preferred[job_id]
 
         # Overlap scores
         required_overlap = len(cand_normalized & req_normalized) / max(len(req_normalized), 1)
@@ -479,7 +478,7 @@ def generate_dataset(seed: int = 42) -> dict[str, list[dict[str, Any]]]:
     # ═══════════════════════════════════════════════════════════════════
 
     def write_jsonl(filename: str, records: list[dict]) -> None:
-        path = OUTPUT_DIR / filename
+        path = out_path / filename
         with path.open("w", encoding="utf-8") as f:
             for record in records:
                 f.write(json.dumps(record, ensure_ascii=False) + "\n")
@@ -512,7 +511,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     print(f"Generating dataset with seed={args.seed}...")
-    data = generate_dataset(seed=args.seed)
+    data = generate_dataset(seed=args.seed, output_dir=args.out)
     print(f"[OK] Candidates: {len(data['candidates'])}")
     print(f"[OK] Jobs: {len(data['jobs'])}")
     print(f"[OK] Applications: {len(data['applications'])}")
