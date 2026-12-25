@@ -1,68 +1,65 @@
 """
-Deterministic, explainable skill-match scorer — Week 3, Task 2.
+Explainable skill-match calculation — Week 3, Task 2.
 
-Rule:
-  score = round(
-      req_ratio * 75.0
-    + pref_ratio * 25.0,
-    1,
-  )
+Scoring model:
+    required skills contribute 75% of the final score
+    preferred skills contribute 25% of the final score
+    an empty requirement list contributes its full weight (ratio = 1.0)
 
-where each ratio is the fraction of normalized required/preferred skills
-matched by the candidate. Empty required or preferred lists count as 1.0
-so an empty list never causes a ZeroDivisionError.
+The result is rounded to one decimal place and includes the sorted matched
+and missing required skills for a transparent explanation.
 """
 
 from __future__ import annotations
 
-from typing import Any, Iterable
-
-
-def _normalize_skills(skills: Iterable[Any] | None) -> set[str]:
-    """Normalize skills with str(s).strip().lower(), drop empties, dedupe."""
-    if not skills:
-        return set()
-    if isinstance(skills, str):
-        skills = [skills]
-
-    normalized: set[str] = set()
-    for skill in skills:
-        cleaned = str(skill).strip().lower()
-        if cleaned:
-            normalized.add(cleaned)
-    return normalized
+from typing import Any
 
 
 def compute_explainable_match(
-    candidate_skills: Iterable[Any] | None,
-    required_skills: Iterable[Any] | None,
-    preferred_skills: Iterable[Any] | None,
+    candidate_skills: Any,
+    required_skills: Any,
+    preferred_skills: Any,
 ) -> dict[str, Any]:
-    """Compute a 0-100 skill-match score with an explanation.
+    """Score candidate skills against job requirements and preferences."""
 
-    Returns:
-        {
-            "score": float rounded to 1 decimal,
-            "matched_required": sorted list of matched required skills,
-            "missing_required": sorted list of missing required skills,
-        }
-    """
-    candidate = _normalize_skills(candidate_skills)
-    required = _normalize_skills(required_skills)
-    preferred = _normalize_skills(preferred_skills)
+    def clean(values: Any) -> set[str]:
+        if values is None:
+            return set()
+        if isinstance(values, str):
+            values = (values,)
+        else:
+            try:
+                iter(values)
+            except TypeError:
+                values = (values,)
 
-    matched_required_set = candidate & required
-    missing_required_set = required - candidate
+        tokens: set[str] = set()
+        for raw in values:
+            token = str(raw).strip().lower()
+            if token:
+                tokens.add(token)
+        return tokens
 
-    req_ratio = len(matched_required_set) / len(required) if required else 1.0
-    pref_ratio = len(candidate & preferred) / len(preferred) if preferred else 1.0
+    owned = clean(candidate_skills)
+    groups = (
+        (clean(required_skills), 75.0),
+        (clean(preferred_skills), 25.0),
+    )
 
-    score = round((req_ratio * 75.0) + (pref_ratio * 25.0), 1)
+    matched_required = sorted(groups[0][0] & owned)
+    missing_required = sorted(groups[0][0] - owned)
+
+    weighted_parts = []
+    for target, weight in groups:
+        if not target:
+            weighted_parts.append(weight)
+        else:
+            weighted_parts.append(weight * len(target & owned) / len(target))
 
     return {
-        "score": score,
-        "matched_required": sorted(matched_required_set),
-        "missing_required": sorted(missing_required_set),
+        "score": round(sum(weighted_parts), 1),
+        "matched_required": matched_required,
+        "missing_required": missing_required,
     }
 
 
