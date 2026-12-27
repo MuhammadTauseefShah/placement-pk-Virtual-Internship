@@ -1,5 +1,6 @@
 """Fairness audits and safety guardrails — Week 4."""
 
+from src.matcher.safety.fairness import evaluate_fairness
 from src.matcher.safety.guardrails import (
     REDACTED_CNIC,
     REDACTED_EMAIL,
@@ -16,6 +17,7 @@ from src.matcher.safety.guardrails import (
 )
 
 __all__ = [
+    "evaluate_fairness",
     "GroundedFeedback",
     "PromptInjectionReport",
     "REDACTED_CNIC",
