@@ -350,7 +350,12 @@ def _experience_alignment(
 # Hybrid matcher
 # ---------------------------------------------------------------------------
 class HybridMatcher:
-    """Config-driven hybrid ranker for candidate-job pairs."""
+    """Config-driven hybrid ranker for candidate-job pairs.
+
+    Text similarity uses unique canonical candidate skills rather than raw
+    resume prose, preventing identity details and repeated terms from affecting
+    the numeric match score.
+    """
 
     def __init__(self, config_path: str | Path | None = None):
         self.config_path = Path(config_path) if config_path is not None else DEFAULT_CONFIG_PATH
@@ -414,7 +419,8 @@ class HybridMatcher:
 
         candidate_text = _first_text(candidate, ("resume_text", "text", "resume", "description"))
         job_text = _first_text(job, ("description", "job_description", "text"))
-        text_sim = self._text_similarity(candidate_text, job_text)
+        skill_text = " ".join(sorted(candidate_skills)) if candidate_text.strip() else ""
+        text_sim = self._text_similarity(skill_text, job_text)
 
         years_exp = _first_value(
             candidate,

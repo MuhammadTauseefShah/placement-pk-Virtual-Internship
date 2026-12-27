@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import re
+
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 MAX_SKILLS = 100
 MAX_RESUME_CHARS = 50_000
 MAX_RESUME_BYTES = 50 * 1024  # 50KB
+MIN_RESUME_TOKENS_FOR_DIVERSITY_CHECK = 100
+MIN_RESUME_UNIQUE_TOKEN_RATIO = 0.05
 
 
 class MatchRequest(BaseModel):
@@ -39,6 +43,21 @@ class MatchRequest(BaseModel):
         max_length=MAX_SKILLS,
         description="Nice-to-have skills (max 100 total skills across both lists).",
     )
+
+    @field_validator("candidate_resume")
+    @classmethod
+    def validate_resume_content(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("candidate_resume must not be blank")
+
+        tokens = re.findall(r"[^\W_]+", value.casefold())
+        if not tokens:
+            raise ValueError("candidate_resume must contain alphanumeric text")
+        if len(tokens) >= MIN_RESUME_TOKENS_FOR_DIVERSITY_CHECK:
+            unique_ratio = len(set(tokens)) / len(tokens)
+            if unique_ratio < MIN_RESUME_UNIQUE_TOKEN_RATIO:
+                raise ValueError("candidate_resume is excessively repetitive")
+        return value
 
     @field_validator("candidate_resume")
     @classmethod

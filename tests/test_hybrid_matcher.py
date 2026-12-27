@@ -125,8 +125,9 @@ def test_config_rejects_bad_ngram_range(tmp_path):
 # ──────────────────────────────────────────────────────────────────────
 
 def test_perfect_match_scores_100_without_cap(matcher):
-    candidate = make_candidate(resume_text=DESCRIPTION)
-    result = matcher.score(candidate, make_job())
+    skill_description = "python fastapi sql pytest docker postgresql"
+    candidate = make_candidate(resume_text=skill_description)
+    result = matcher.score(candidate, make_job(description=skill_description))
     assert result["final_score"] == pytest.approx(100.0)
     assert result["breakdown"]["mandatory_skill_coverage"] == pytest.approx(1.0)
     assert result["breakdown"]["cap_applied"] is False
@@ -137,7 +138,10 @@ def test_perfect_match_scores_100_without_cap(matcher):
 def test_mandatory_cap_applies_below_half_coverage(matcher):
     # 1 of 4 required skills => 0.25, below the 0.50 threshold.
     candidate = make_candidate(skills=["python"] + PREFERRED, resume_text=DESCRIPTION)
-    result = matcher.score(candidate, make_job())
+    result = matcher.score(
+        candidate,
+        make_job(description="python docker postgresql"),
+    )
 
     breakdown = result["breakdown"]
     assert breakdown["mandatory_skill_coverage"] == pytest.approx(0.25)
@@ -167,7 +171,10 @@ def test_mandatory_coverage_exactly_half_is_not_capped(matcher):
 def test_guardrail_caps_even_with_perfect_everything_else(matcher):
     # Only 1 of 3 required skills => 0.3333; text similarity, preferred,
     # and experience are all perfect, but final still may not exceed 55.
-    job = make_job(required_skills=["python", "fastapi", "sql"])
+    job = make_job(
+        required_skills=["python", "fastapi", "sql"],
+        description="python docker postgresql",
+    )
     candidate = make_candidate(skills=["python"] + PREFERRED)
     candidate["resume_text"] = job["description"]
     result = matcher.score(candidate, job)
