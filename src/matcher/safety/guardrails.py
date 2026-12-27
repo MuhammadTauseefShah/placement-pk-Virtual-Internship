@@ -345,6 +345,19 @@ def _normalize_skills(values: Iterable[Any] | None) -> list[str]:
     return sorted(normalized)
 
 
+def _sanitize_skills(values: Iterable[Any] | None) -> list[str]:
+    """Remove unsafe text and PII from skill labels before use or exposure."""
+    safe_skills: set[str] = set()
+    for skill in _normalize_skills(values):
+        safe = prepare_safe_input(skill)
+        if safe.pii_redacted:
+            continue
+        cleaned = safe.sanitized_text.strip().lower()
+        if cleaned:
+            safe_skills.add(cleaned)
+    return sorted(safe_skills)
+
+
 class GroundedFeedback(BaseModel):
     """Strict LLM output schema; intentionally has no score field."""
 
@@ -402,7 +415,7 @@ def enforce_grounded_contract(
     missing_required: Iterable[Any] | None,
 ) -> GroundedFeedback:
     """Validate LLM output and force skills to come from deterministic data."""
-    allowed = _normalize_skills(missing_required)
+    allowed = _sanitize_skills(missing_required)
 
     if isinstance(raw_output, GroundedFeedback):
         payload = raw_output.model_dump()
@@ -452,7 +465,7 @@ def build_offline_feedback(
     job_title: str = "",
 ) -> GroundedFeedback:
     """Build deterministic, grounded upskilling feedback with no LLM call."""
-    missing = _normalize_skills(missing_required)
+    missing = _sanitize_skills(missing_required)
     safe_title = prepare_safe_input(job_title or "").sanitized_text.strip()
     target = f" for {safe_title}" if safe_title else ""
 
@@ -611,7 +624,7 @@ def generate_career_feedback(
     """
     safe_input = prepare_safe_input(candidate_resume)
     safe_job_title = prepare_safe_input(job_title or "").sanitized_text.strip()
-    allowed_missing = _normalize_skills(missing_required)
+    allowed_missing = _sanitize_skills(missing_required)
 
     resolved_key = (
         api_key if api_key is not None else os.getenv("LLM_API_KEY", "")
