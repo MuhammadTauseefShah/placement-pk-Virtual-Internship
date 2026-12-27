@@ -1,0 +1,41 @@
+{
+  "version": "v1.0",
+  "freeze_date": "2026-12-24",
+  "freeze_utc": "2026-12-24T00:00:00Z",
+  "total_pairs": 120,
+  "unique_jobs": 12,
+  "candidates_per_job": [
+    10
+  ],
+  "label_counts": {
+    "0": 36,
+    "1": 24,
+    "2": 36,
+    "3": 24
+  },
+  "family_counts": {
+    "ai_ml": 30,
+    "backend": 30,
+    "frontend": 30,
+    "data": 30
+  },
+  "profile_counts": {
+    "fresh_grad": 36,
+    "experienced": 84
+  },
+  "length_bucket_counts": {
+    "short": 36,
+    "medium": 48,
+    "long": 36
+  },
+  "hard_negatives": 30,
+  "keyword_traps": 12,
+  "sha256": "d367b58684f63ca7bb6612882facbd2d4356ca61ec7a23c6f2a17501bc6c21f9",
+  "labelers": [
+    "reviewer_a",
+    "reviewer_b"
+  ],
+  "agreement_target": ">= 85% exact match",
+  "adjudicated": true,
+  "note": "Synthetic PII-free data for Week 2 Task 3 / Week 3 Task 1 benchmarking."
+}
