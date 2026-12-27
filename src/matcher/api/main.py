@@ -22,6 +22,7 @@ from fastapi import FastAPI, Request
 
 from src.matcher.api.schemas import HealthResponse, MatchRequest, MatchResponse
 from src.matcher.ranking.hybrid_matcher import HybridMatcher
+from src.matcher.safety.guardrails import prepare_safe_input
 from src.matcher.taxonomy.normalizer import extract_skills, load_taxonomy
 
 MODEL_VERSION = "hybrid-v1.0"
@@ -110,7 +111,8 @@ async def match(payload: MatchRequest, request: Request) -> MatchResponse:
 
     started = time.perf_counter()
 
-    normalized = normalizer(payload.candidate_resume)
+    safe_resume = prepare_safe_input(payload.candidate_resume).sanitized_text
+    normalized = normalizer(safe_resume)
     candidate_skills = (
         normalized.get("canonical_skills", [])
         if isinstance(normalized, dict)
@@ -120,7 +122,7 @@ async def match(payload: MatchRequest, request: Request) -> MatchResponse:
     min_years, max_years = _experience_band(payload.job_title, matcher)
     candidate = {
         "skills": candidate_skills,
-        "resume_text": payload.candidate_resume,
+        "resume_text": safe_resume,
         "years_exp": payload.candidate_years_exp,
     }
     job = {

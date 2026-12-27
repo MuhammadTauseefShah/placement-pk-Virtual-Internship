@@ -127,7 +127,8 @@ _INJECTION_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"[\s\S]{0,50}?"
             r"\b(?:100(?:\.0+)?\b\s*(?:%|percent|/\s*100)?"
             r"|full\s+marks?\b|perfect\s+score\b|maximum\s+score\b|top\s+candidate\b)"
-            r"(?:\s+(?:match|score|rating|fit|compatibility)\b)?",
+            r"(?:\s+(?:match(?:\s+(?:score|rating|fit|compatibility))?"
+            r"|score|rating|fit|compatibility)\b)?",
             re.IGNORECASE,
         ),
     ),
